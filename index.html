@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111a3b"><title>ScholarOS 3.0 | Student Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard"><span class="brand-mark">S</span><span>Scholar<span class="brand-light">OS</span><small>STUDENT WORKSPACE</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav class="side-nav">
+      <a class="nav-link active" href="#dashboard"><span>▦</span> Overview</a>
+      <a class="nav-link" href="#assignments"><span>☷</span> Assignments</a>
+      <a class="nav-link" href="#subjects"><span>▤</span> Subjects</a>
+      <a class="nav-link" href="#planner"><span>◷</span> Study planner</a>
+      <a class="nav-link" href="#progress"><span>▥</span> Analytics</a>
+      <a class="nav-link" href="#assistant"><span>✧</span> AI assistant <i class="new-pill">AI</i></a>
+    </nav>
+    <div class="sidebar-bottom"><div class="mini-orb">✦</div><strong>Small steps add up.</strong><p>Stay consistent. Your progress is built one session at a time.</p></div>
+    <div class="sidebar-foot">SCHOLAROS 3.0 <span>•</span> LOCAL WORKSPACE</div>
+  </aside>
+
+  <main class="main-content" id="dashboard">
+    <header class="topbar"><div class="mobile-brand">🎓 ScholarOS</div><div class="breadcrumb">Workspace <span>/</span> <b>Overview</b></div><div class="topbar-right"><span class="today-chip">◷ {{ today }}</span><div class="avatar">S</div></div></header>
+    <section class="welcome-row"><div><div class="eyebrow">YOUR LEARNING, IN ONE PLACE</div><h1>Good to see you<span class="accent-dot">.</span></h1><p>Make today count. Here's your learning snapshot.</p></div><a class="primary-btn" href="#assignments">＋ Add assignment</a></section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}<button class="flash-close" aria-label="Dismiss">×</button></div>{% endfor %}{% endwith %}
+
+    <section class="stats-grid">
+      <article class="stat-card stat-blue"><div class="stat-top"><span>Total assignments</span><span class="stat-icon">☷</span></div><div class="stat-number">{{ stats.total }}</div><div class="stat-caption">All your tracked work</div></article>
+      <article class="stat-card stat-orange"><div class="stat-top"><span>Pending work</span><span class="stat-icon">◷</span></div><div class="stat-number">{{ stats.pending }}</div><div class="stat-caption">Still waiting for you</div></article>
+      <article class="stat-card stat-green"><div class="stat-top"><span>Completed</span><span class="stat-icon">✓</span></div><div class="stat-number">{{ stats.completed }}</div><div class="stat-caption">Tasks you've finished</div></article>
+      <article class="stat-card stat-purple"><div class="stat-top"><span>Study time</span><span class="stat-icon">◴</span></div><div class="stat-number">{{ (total_study_time // 60) }}<small>h</small> {{ (total_study_time % 60) }}<small>m</small></div><div class="stat-caption">Total time recorded</div></article>
+    </section>
+
+    <div class="content-grid">
+      <section class="panel" id="assignments"><div class="panel-heading"><div><div class="eyebrow">STAY ON TOP OF YOUR WORK</div><h2>Assignments</h2></div><span class="count-badge">{{ assignments|length }} total</span></div>
+        <form action="{{ url_for('add_assignment') }}" method="POST" class="form-grid">
+          <label class="field wide">Assignment title<input name="title" placeholder="e.g. Python data structures" maxlength="120" required></label>
+          <label class="field">Subject<input name="subject" placeholder="e.g. Python" list="subject-options" required></label>
+          <datalist id="subject-options">{% for subject in subjects %}<option value="{{ subject['name'] }}">{% endfor %}</datalist>
+          <label class="field">Deadline<input type="date" name="deadline" min="{{ today }}" required></label>
+          <label class="field">Priority<select name="priority"><option>Medium</option><option>High</option><option>Low</option></select></label>
+          <button class="primary-btn form-submit" type="submit">＋ Create assignment</button>
+        </form>
+        <div class="list-heading"><h3>Your tasks</h3><span>{{ stats.pending }} pending</span></div>
+        <div class="assignment-list">
+        {% for assignment in assignments %}
+          <article class="assignment-item {% if assignment['completed'] %}is-complete{% endif %}"><div class="task-check">{% if assignment['completed'] %}✓{% else %}{{ loop.index }}{% endif %}</div><div class="task-main"><strong>{{ assignment['title'] }}</strong><div class="task-meta"><span>{{ assignment['subject'] }}</span><span>•</span><span>Due {{ assignment['deadline'] }}</span></div></div><div class="task-actions"><span class="priority priority-{{ assignment['priority']|lower }}">{{ assignment['priority'] }}</span>{% if assignment['completed'] %}<span class="status-done">Completed</span>{% else %}<form method="POST" action="{{ url_for('complete_assignment', assignment_id=assignment['id']) }}"><button class="text-action done-action" type="submit">Complete</button></form>{% endif %}<a class="text-action" href="{{ url_for('edit_assignment', assignment_id=assignment['id']) }}">Edit</a><form method="POST" action="{{ url_for('delete_assignment', assignment_id=assignment['id']) }}" onsubmit="return confirm('Delete this assignment?')"><button class="text-action delete-action" type="submit">Delete</button></form></div></article>
+        {% else %}<div class="empty-state"><span>✧</span><strong>No assignments yet</strong><p>Add your first task above to get organized.</p></div>{% endfor %}
+        </div>
+      </section>
+
+      <aside class="right-column">
+        <section class="panel reminder-panel"><div class="panel-heading"><div><div class="eyebrow">DEADLINE WATCH</div><h2>Coming up</h2></div><span class="panel-icon">⌁</span></div>
+          {% if overdue %}<div class="notice-title overdue-title">Needs attention · {{ overdue|length }} overdue</div>{% for item in overdue[:3] %}<div class="deadline-row"><span class="deadline-dot red"></span><div><strong>{{ item['title'] }}</strong><small>{{ item['subject'] }} · {{ item['deadline'] }}</small></div></div>{% endfor %}{% endif %}
+          {% for item in upcoming[:5] %}<div class="deadline-row"><span class="deadline-dot"></span><div><strong>{{ item['title'] }}</strong><small>{{ item['subject'] }} · {{ item['deadline'] }}</small></div><span class="priority priority-{{ item['priority']|lower }}">{{ item['priority'] }}</span></div>{% else %}{% if not overdue %}<div class="empty-compact">No deadlines in the next 7 days. You're clear for now.</div>{% endif %}{% endfor %}
+        </section>
+        <section class="panel recommendation-panel"><div class="panel-heading"><div><div class="eyebrow">SMART NUDGES</div><h2>Study recommendations</h2></div><span class="sparkle">✦</span></div>{% for tip in recommendations %}<div class="tip-row"><span>✦</span><p>{{ tip }}</p></div>{% endfor %}<p class="muted-note">Based on your saved assignments and study activity.</p></section>
+      </aside>
+    </div>
+
+    <div class="content-grid lower-grid">
+      <section class="panel" id="subjects"><div class="panel-heading"><div><div class="eyebrow">ORGANIZE YOUR LEARNING</div><h2>My subjects</h2></div><span class="count-badge">{{ subjects|length }} subjects</span></div>
+        <form action="{{ url_for('add_subject') }}" method="POST" class="inline-form"><input name="name" placeholder="Add a subject, e.g. Mathematics" maxlength="60" required><button class="primary-btn" type="submit">Add subject</button></form>
+        <div class="subject-list">{% for subject in subjects %}<div class="subject-chip"><span class="subject-dot"></span><strong>{{ subject['name'] }}</strong><form method="POST" action="{{ url_for('delete_subject', subject_id=subject['id']) }}" onsubmit="return confirm('Remove this subject from your subject list? Existing records will remain.')"><button title="Remove subject" aria-label="Remove {{ subject['name'] }}">×</button></form></div>{% else %}<p class="empty-compact">Add your subjects to keep your workspace organized.</p>{% endfor %}</div>
+      </section>
+      <section class="panel" id="planner"><div class="panel-heading"><div><div class="eyebrow">BUILD A CONSISTENT ROUTINE</div><h2>Log study session</h2></div><span class="panel-icon">◷</span></div>
+        <form action="{{ url_for('add_study_session') }}" method="POST" class="stack-form"><label class="field">Subject<input name="subject" list="subject-options" placeholder="What did you study?" required></label><div class="two-fields"><label class="field">Duration (minutes)<input type="number" name="duration" min="1" max="1440" placeholder="45" required></label><label class="field">Study date<input type="date" name="study_date" value="{{ today }}" max="{{ today }}" required></label></div><button class="primary-btn" type="submit">＋ Save study session</button></form>
+        <div class="recent-sessions"><h3>Recent sessions</h3>{% for session in sessions[:4] %}<div class="session-row"><span class="session-icon">◷</span><div><strong>{{ session['subject'] }}</strong><small>{{ session['study_date'] }}</small></div><b>{{ session['duration'] }} min</b></div>{% else %}<p class="empty-compact">Your logged sessions will appear here.</p>{% endfor %}</div>
+      </section>
+    </div>
+
+    <section class="panel analytics-panel" id="progress"><div class="panel-heading"><div><div class="eyebrow">MEASURE YOUR MOMENTUM</div><h2>Study analytics</h2><p class="panel-subtitle">A quick look at your recent activity and task completion.</p></div><div class="completion-ring" style="--progress: {{ stats.percentage }}%"><div><strong>{{ stats.percentage }}%</strong><small>Complete</small></div></div></div>
+      <div class="charts-grid"><div class="chart-wrap"><h3>Study minutes · last 7 days</h3><canvas id="weeklyChart" aria-label="Study minutes over the last seven days"></canvas></div><div class="chart-wrap"><h3>Time by subject</h3>{% if subject_labels != '[]' %}<canvas id="subjectChart" aria-label="Study time by subject"></canvas>{% else %}<div class="chart-empty">Log sessions across subjects to see this breakdown.</div>{% endif %}</div></div>
+    </section>
+
+    <section class="panel assistant-panel" id="assistant"><div class="assistant-intro"><div class="ai-symbol">✧</div><div><div class="eyebrow">YOUR LEARNING COPILOT</div><h2>ScholarOS AI Assistant</h2><p>Ask questions, break down difficult topics, or get help planning your study time.</p></div><span class="ai-badge">POWERED BY OLLAMA</span></div>
+      <div class="prompt-suggestions"><button type="button" data-prompt="Help me make a realistic study plan for this week based on my pending assignments.">Plan my week</button><button type="button" data-prompt="Explain Python lists and tuples with simple examples.">Explain a topic</button><button type="button" data-prompt="Look at my pending assignments and suggest what I should work on first.">Prioritize tasks</button></div>
+      <div id="chat-box" class="chat-box" aria-live="polite"><div class="bot-message">Hi! I'm ScholarOS AI. What are you working on today?</div></div>
+      <form id="chat-form" class="chat-form"><input id="user-message" type="text" maxlength="2000" placeholder="Ask your study assistant anything..." autocomplete="off" required><button id="send-button" class="primary-btn" type="submit">Send ↗</button></form><div id="ai-status" class="ai-status">AI assistant · Connects to your local Ollama service</div>
+    </section>
+    <footer class="footer">ScholarOS 3.0 <span>•</span> Built for focused learning <span>•</span> Your data stays in your local SQLite database</footer>
+  </main>
+</div>
+<script>window.SCHOLAROS_CHARTS={labels:{{ chart_labels|safe }},values:{{ chart_values|safe }},subjectLabels:{{ subject_labels|safe }},subjectValues:{{ subject_values|safe }}};</script>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body></html>
